@@ -1,0 +1,1089 @@
+/* Standalone copy of the Jolly Rocket Space theme.css with the
+   Tailwind imports and @theme block removed: the game styles below
+   are self-contained custom CSS (no Tailwind utilities), so the
+   standalone build needs no CSS toolchain. Everything else is
+   verbatim from the Space. */
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap');
+/* Web-font slot: uncomment the line below and put your font there. A web-font
+   @import must come before the Tailwind import — an @import placed after any
+   other rule is a build error, and it is reported against a line number in the
+   expanded Tailwind output, far past the end of this file, so the message
+   cannot point you at the mistake. */
+/* @import url('https://fonts.googleapis.com/css2?family=Your+Font:wght@400..700&display=swap'); */
+
+
+:root {
+  color-scheme: light dark;
+  --bg: #f2f2f7;
+  --surface: #ffffff;
+  --text: #1c1c1e;
+  --dim: #6b7280;
+  --border: #e5e7eb;
+  --accent: #0f766e;
+  --on-accent: #ffffff;
+  --radius: 12px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --text: #f0f0f0;
+    --dim: #9ca3af;
+    --border: #2d2d2d;
+    --accent: #2dd4bf;
+    --on-accent: #042f2e;
+  }
+}
+
+/* Phone tap targets: at least 32px tall. */
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2rem;
+  }
+}
+
+/* Jolly Rocket game styles (copied from the static game, root-scoped) */
+
+  .jr-root, .jr-root * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  .jr-root { --hud-gap:8px; /* one gap for the whole top-right stack:
+       horizontal between the top buttons and vertical down to the
+       target pill and minimap (Paul, 27 Dec) */
+    position:fixed; inset:0; margin:0; padding:0; overflow:hidden; background:#070b1e;
+    font-family:"Fredoka", ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
+    color:#f4f6ff; touch-action:none; overscroll-behavior:none;
+    user-select:none; -webkit-user-select:none;
+  }
+  #game { position:fixed; inset:0; display:block; width:100%; height:100%; touch-action:none; }
+  /* ---------- display refresh keepalive (gameplay only) ----------
+     The phone's adaptive-refresh governor drops the panel to 24 Hz
+     a few seconds after the last touch; a continuous compositor
+     animation signals active content. 2x2px at opacity .02 tucked
+     in the top-left corner under the HUD — imperceptible, but NOT
+     opacity:0/display:none, which browsers optimise away. The
+     .on class is present only while playing (see game.ts). */
+  #refresh-keepalive {
+    position:fixed; left:0; top:0; width:4px; height:4px; z-index:1;
+    pointer-events:none; opacity:.03; background:#fff;
+    will-change:transform; transform:translate3d(0,0,0);
+  }
+  #refresh-keepalive.on {
+    animation:jr-refresh-keepalive .5s linear infinite alternate;
+  }
+  @keyframes jr-refresh-keepalive {
+    from { transform:translate3d(0,0,0); }
+    to   { transform:translate3d(3px,0,0); }
+  }
+  /* Stronger keepalive (round 2): the tiny near-invisible div above
+     was not enough — the panel still fell to ~24 Hz on L12 with it
+     running. A compositor animation on a layer that small/faint
+     can be classified as non-content by Chrome Android's
+     FrameIntervalDecider, which votes a content frame rate to
+     SurfaceFlinger from presented-frame intervals. So during
+     gameplay a REAL, fully opaque HUD chip also runs a compositor
+     transform animation: a sub-pixel 0.6px drift + 0.3% scale,
+     imperceptible in play, but a genuine visible layer presenting
+     a changed transform every vsync. Gameplay only (.jr-playing,
+     toggled with the keepalive in game.ts) for battery. */
+  .jr-root.jr-playing #hud-left {
+    will-change:transform;
+    animation:jr-keepalive-chip .45s linear infinite alternate;
+  }
+  @keyframes jr-keepalive-chip {
+    from { transform:translate3d(0,0,0) scale(1); }
+    to   { transform:translate3d(.6px,0,0) scale(1.003); }
+  }
+  /* ---------- HUD ---------- */
+  #hud {
+    position:fixed; top:0; left:0; right:0; z-index:5;
+    display:flex; align-items:flex-start; gap:var(--hud-gap);
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0;
+    pointer-events:none;
+  }
+  .hud-card {
+    background:rgba(10,16,42,.88); border:1.5px solid rgba(150,175,255,.35);
+    border-radius:16px; padding:7px 12px;
+    box-shadow:0 4px 18px rgba(0,0,0,.35);
+  }
+  #hud-left { min-width:0; }
+  #level-name { font-weight:700; font-size:17px; line-height:1.15; white-space:nowrap; }
+  #level-sub { font-size:13px; color:#b9c6f5; font-weight:500; white-space:nowrap; }
+  #hud-mid { display:flex; align-items:center; gap:10px; margin-left:auto; }
+  #aboard { display:flex; gap:5px; align-items:center; }
+  .porthole-icon {
+    width:30px; height:30px; border-radius:50%; overflow:hidden; flex:none;
+    border:2.5px solid #e33b3b; background:#101a3d; position:relative;
+  }
+  .porthole-icon img { width:100%; height:100%; object-fit:cover; display:none; transform:scale(1.25); }
+  .porthole-icon.full img { display:block; }
+  .porthole-icon.full { background:#ffe9d2; }
+  #delivered { font-weight:700; font-size:16px; white-space:nowrap; }
+  #delivered small { display:block; font-size:11px; color:#b9c6f5; font-weight:500; letter-spacing:.04em; }
+  /* right-hand stack: button row, then target pill, then minimap,
+     each separated by the same --hud-gap as the buttons are
+     horizontally, so the vertical gaps match by construction at
+     every width/height (Paul, 27 Dec). The pill/minimap stack is
+     absolutely positioned under the row so its width (the pill is
+     wider than the buttons) cannot squeeze the level card. */
+  #hud-right { position:relative; pointer-events:none; }
+  #hud-right-row { display:flex; gap:var(--hud-gap); align-items:stretch; }
+  #hud-right-stack {
+    position:absolute; right:0; top:calc(100% + var(--hud-gap));
+    display:flex; flex-direction:column; align-items:flex-end;
+    gap:var(--hud-gap);
+  }
+  #speed-card { text-align:right; }
+  #speed { font-weight:700; font-size:17px; line-height:1.15; font-variant-numeric:tabular-nums; }
+  #time { font-size:13px; color:#b9c6f5; font-weight:500; font-variant-numeric:tabular-nums; }
+  .icon-btn {
+    pointer-events:auto; cursor:pointer; border:1.5px solid rgba(150,175,255,.35);
+    background:rgba(10,16,42,.88); color:#f4f6ff; border-radius:16px;
+    width:46px; min-height:46px; font-size:19px; font-family:inherit; font-weight:600;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .icon-btn:active { background:rgba(50,70,150,.85); }
+  @media (max-width:560px){
+    #level-sub{ display:none; }
+    #speed-card{ display:none; }
+    #btn-restart{ display:none; }
+    .porthole-icon{ width:23px; height:23px; border-width:2px; }
+    #aboard{ gap:4px; }
+    #hud-mid{ gap:7px; }
+    #level-name{ font-size:13.5px; white-space:normal; max-width:148px; line-height:1.12; }
+    #delivered{ font-size:14px; }
+    #delivered small{ display:none; }
+    .hud-card{ padding:6px 9px; border-radius:13px; }
+    .icon-btn{ width:42px; min-height:42px; border-radius:13px; }
+  }
+
+  /* ---------- hidden frame-time debug readout (F / long-press Map) ---------- */
+  #debug-hud {
+    position:fixed; z-index:20; left:12px; pointer-events:auto; cursor:pointer;
+    top:calc(env(safe-area-inset-top,0px) + 120px);
+    background:rgba(4,8,24,.88); border:1.5px solid rgba(125,255,190,.55);
+    color:#b8ffd9; border-radius:12px; padding:7px 11px;
+    font-size:12.5px; font-weight:600; line-height:1.45;
+    font-variant-numeric:tabular-nums; white-space:pre-line;
+  }
+  #debug-hud[hidden]{ display:none; }
+
+  /* ---------- transient toast (top, below HUD) ---------- */
+  #toast {
+    /* z-index above overlays (10) and crash dialog (12) */
+    position:fixed; left:50%; top:calc(env(safe-area-inset-top,0px) + 84px); z-index:13;
+    transform:translate(-50%,-8px); opacity:0; transition:opacity .18s, transform .18s;
+    background:rgba(255,214,120,.94); color:#4a2c00; font-weight:700; font-size:15.5px;
+    padding:7px 15px; border-radius:999px; pointer-events:none; white-space:nowrap;
+    box-shadow:0 6px 22px rgba(0,0,0,.4); max-width:94vw; text-overflow:ellipsis; overflow:hidden;
+  }
+  #toast.show { opacity:1; transform:translate(-50%,0); }
+  /* target pill is up on every level during play (game.ts toggles
+     .target-pill-on): toast drops below it, never under it */
+  .jr-root.orbit-level #toast,
+  .jr-root.target-pill-on #toast { top:calc(env(safe-area-inset-top,0px) + 144px); }
+
+  /* ---------- target pill: nearest jolly / HOME distance+Δv,
+     every level, top-right directly under the jolly-count /
+     info / pause row and above the minimap, in the #hud-right
+     stack so both vertical gaps equal the horizontal button
+     gap (Paul, 27 Dec). ---------- */
+  #orbit-hud {
+    white-space:nowrap; pointer-events:none;
+    background:rgba(10,16,42,.9); border:1.5px solid rgba(255,190,90,.65);
+    border-radius:999px; padding:5px 14px; font-weight:700; font-size:14.5px;
+    font-variant-numeric:tabular-nums;
+    box-shadow:0 4px 18px rgba(0,0,0,.35); max-width:96vw;
+  }
+  #orbit-hud[hidden]{ display:none; }
+  #orbit-hud .oh-label{ color:#ffd678; }
+  #orbit-hud.dv-ok   { border-color:rgba(125,255,190,.85); }
+  #orbit-hud.dv-warn { border-color:rgba(255,190,90,.85); }
+  #orbit-hud.dv-bad  { border-color:rgba(255,120,100,.85); }
+  #orbit-dv.dv-ok   { color:#7dffbe; }
+  #orbit-dv.dv-warn { color:#ffbe5a; }
+  #orbit-dv.dv-bad  { color:#ff9a8a; }
+  @media (max-width:560px){
+    #orbit-hud{ font-size:13px; padding:4px 11px; }
+    .jr-root.orbit-level #toast,
+    .jr-root.target-pill-on #toast { top:calc(env(safe-area-inset-top,0px) + 128px); }
+  }
+
+  /* ---------- minimap (toggleable; map itself top-right below
+     the target pill, its icon-only button sits just left of
+     the time-warp bar -- Paul, 27 Dec) ---------- */
+  /* Sail toggle (stage 2; Tsiolkovsky sail designs only) and
+     the reflector satellite button (🪩, load at HOME /
+     release undocked, shown only when it can act): children
+     of the warp row, absolutely positioned directly above
+     the 🔥 throttle and 🗺 map buttons respectively, so the
+     two columns stay aligned at any screen width (Paul,
+     28 Dec 2026 -- they were fixed to the left edge while
+     the warp row is right-aligned, so they drifted out of
+     line on wider phones). The 53px offset is the 45px
+     button plus the warp row's 8px gap. */
+  #btn-reflector, #btn-satellite {
+    position:absolute; z-index:8; left:0;
+    bottom:calc(100% + 8px);
+    flex:none; width:45px; height:45px; min-height:45px; padding:0;
+    display:flex; align-items:center; justify-content:center;
+    pointer-events:auto; cursor:pointer; font-family:inherit;
+    font-size:19px; line-height:1; color:#dbe4ff; border-radius:999px;
+    background:rgba(10,16,42,.88); border:1.5px solid rgba(150,175,255,.4);
+    box-shadow:0 4px 16px rgba(0,0,0,.35);
+  }
+  #btn-satellite { left:53px; }
+  #btn-reflector[hidden], #btn-satellite[hidden]{ display:none; }
+  #btn-reflector.on {
+    background:rgba(255,214,120,.95); border-color:rgba(255,214,120,.9);
+    box-shadow:0 0 18px rgba(255,214,120,.55);
+  }
+  #btn-reflector:focus-visible, #btn-satellite:focus-visible { outline:2px solid #ffd678; outline-offset:1px; }
+  #btn-reflector:active, #btn-satellite:active { filter:brightness(1.2); }
+  @media (max-width:380px){
+    #btn-reflector, #btn-satellite{ width:40px; height:40px; min-height:40px; font-size:17px; }
+    #btn-satellite{ left:46px; }
+  }
+  #btn-map, #btn-throttle {
+    flex:none; width:45px; height:45px; min-height:45px; padding:0;
+    display:flex; align-items:center; justify-content:center;
+    pointer-events:auto; cursor:pointer; font-family:inherit;
+    font-size:19px; line-height:1; color:#dbe4ff; border-radius:999px;
+    background:rgba(10,16,42,.88); border:1.5px solid rgba(150,175,255,.4);
+    box-shadow:0 4px 16px rgba(0,0,0,.35);
+  }
+  #btn-map:focus-visible, #btn-throttle:focus-visible { outline:2px solid #ffd678; outline-offset:1px; }
+  #btn-map.on { color:#0d173f; background:rgba(255,214,120,.95); border-color:rgba(255,214,120,.9); }
+  #btn-map:active { filter:brightness(1.2); }
+  /* Throttle fire button (Tsiolkovsky only, left of the map
+     button; Paul, 27 Dec 2026): press and drag up to
+     reveal the vertical throttle above it (finger height
+     on the bar sets it: chemical 5-100% linear, beam
+     logarithmic 0.01-100% with no minimum -- drag below
+     the track to dim further, Paul, 28 Dec 2026), release
+     to set.
+     Replaces the slider inside the thrust button, which was
+     too easy to hit by mistake. The bar carries a 150
+     marker (Paul, 28 Dec 2026) at the throttle giving the
+     Arcade 150 m/s² at the current mass; drag up to it
+     then right to lock acceleration there. */
+  #throttle-ctl { position:relative; flex:none; display:flex; }
+  #throttle-ctl[hidden]{ display:none; }
+  #btn-throttle { touch-action:none; user-select:none; -webkit-user-select:none; }
+  #btn-throttle.dragging {
+    background:rgba(255,150,60,.95); border-color:rgba(255,214,120,.95);
+    filter:brightness(1.1);
+  }
+  #throttle-pop {
+    position:absolute; bottom:calc(100% + 12px); left:50%;
+    /* shifted right of the button centre so the 78px popover
+       (widened for the 150 marker label) stays on-screen at
+       phone widths, where the fire button sits near the edge */
+    transform:translateX(calc(-50% + 14px)); z-index:9; pointer-events:none;
+    display:flex; flex-direction:column; align-items:center; gap:8px;
+    width:78px; padding:10px 0 9px; border-radius:20px;
+    background:rgba(10,16,42,.92); border:1.5px solid rgba(255,190,90,.55);
+    box-shadow:0 8px 24px rgba(0,0,0,.45);
+  }
+  #throttle-pop[hidden]{ display:none; }
+  #throttle-pop-pct {
+    color:#ffd678; font-weight:800; font-size:16px; line-height:1;
+    font-variant-numeric:tabular-nums;
+  }
+  #throttle-pop-min {
+    color:#b9c6f5; font-weight:700; font-size:11px; line-height:1;
+    font-variant-numeric:tabular-nums;
+  }
+  #throttle-track {
+    position:relative; width:12px; height:180px; border-radius:999px;
+    background:rgba(150,175,255,.22);
+    box-shadow:inset 0 1px 4px rgba(0,0,0,.4);
+  }
+  #throttle-fill {
+    position:absolute; left:0; right:0; bottom:0; height:100%;
+    border-radius:999px;
+    background:linear-gradient(to top,#c1271f,#f0564a 55%,#ffbe5a);
+  }
+  /* Beam decade ticks (sail out only): the bar is
+     logarithmic, a quarter of the track per decade --
+     10% / 1% / 0.1% labels left of the track, 0.01% is
+     the min label under it, 100% the top. */
+  #throttle-decades {
+    position:absolute; inset:0; pointer-events:none;
+  }
+  #throttle-decades[hidden]{ display:none; }
+  #throttle-decades span {
+    position:absolute; right:calc(100% + 7px);
+    transform:translateY(50%);
+    color:#b9c6f5; font-weight:700; font-size:9px; line-height:1;
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+    text-shadow:0 1px 3px rgba(0,0,0,.7);
+  }
+  #throttle-thumb {
+    position:absolute; left:50%; bottom:calc(100% - 11px);
+    width:22px; height:22px; border-radius:50%;
+    transform:translateX(-50%);
+    background:#ffd678; border:2px solid rgba(120,60,0,.55);
+    box-shadow:0 2px 8px rgba(0,0,0,.45);
+  }
+  /* 150 marker: throttle giving the Arcade 150 m/s² at the
+     current mass (moves as propellant drains/refuels).
+     Cyan tick + label; green while the lock is active (or
+     previewed), bright gold while the finger is on it, and
+     dashed at the top of the bar labelled 150↑ while even
+     full throttle is below 150. */
+  #throttle-marker {
+    position:absolute; left:50%; bottom:100%;
+    width:22px; height:2.5px; border-radius:999px;
+    transform:translate(-50%,50%);
+    background:#8fd8ff;
+    box-shadow:0 0 6px rgba(140,225,255,.8), 0 1px 3px rgba(0,0,0,.5);
+    pointer-events:none;
+  }
+  #throttle-marker span {
+    position:absolute; left:calc(100% + 2px); top:50%;
+    transform:translateY(-50%);
+    color:#8fd8ff; font-weight:800; font-size:9px; line-height:1;
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+    text-shadow:0 1px 3px rgba(0,0,0,.7);
+  }
+  #throttle-marker.offscale {
+    background:repeating-linear-gradient(to right,
+      #8fd8ff 0 4px, transparent 4px 7px);
+    box-shadow:none; opacity:.85;
+  }
+  #throttle-marker.locked { background:#7dffbe;
+    box-shadow:0 0 8px rgba(125,255,190,.85), 0 1px 3px rgba(0,0,0,.5); }
+  #throttle-marker.locked span { color:#7dffbe; }
+  #throttle-marker.armed { height:4px; background:#ffd678;
+    box-shadow:0 0 10px rgba(255,214,120,.95), 0 1px 3px rgba(0,0,0,.5); }
+  #throttle-marker.armed span { color:#ffd678; }
+  .jr-root.minimap-on #toast { top:calc(env(safe-area-inset-top,0px) + 302px); }
+  @media (max-width:560px){ .jr-root.minimap-on #toast { top:calc(env(safe-area-inset-top,0px) + 281px); } }
+  @media (max-height:540px){ .jr-root.minimap-on #toast { top:calc(env(safe-area-inset-top,0px) + 238px); } }
+  #minimap-wrap {
+    position:relative;
+    pointer-events:none;
+    background:rgba(6,10,30,.72); border:1.5px solid rgba(150,175,255,.38);
+    border-radius:16px; padding:5px; box-shadow:0 6px 22px rgba(0,0,0,.4);
+  }
+  #minimap-wrap[hidden]{ display:none; }
+  /* Target framing (Paul, 28 Dec 2026): small crosshair-icon
+     button flush in the minimap's very top-right corner
+     (shrunk 30 -> 22 px and moved to the corner, simple
+     line icon instead of the 🎯 emoji, later that day);
+     on = map scaled to rocket + current target only, gold
+     like the map toggle. Hidden on topology levels (the
+     map there is the whole world). */
+  #btn-map-target {
+    position:absolute; top:1px; right:1px; z-index:2;
+    width:22px; height:22px; min-width:22px; min-height:22px; padding:0;
+    display:flex; align-items:center; justify-content:center;
+    pointer-events:auto; cursor:pointer; font-family:inherit;
+    line-height:1; border-radius:999px; color:#dbe4ff;
+    background:rgba(10,16,42,.62); border:1px solid rgba(150,175,255,.4);
+    box-shadow:0 1px 5px rgba(0,0,0,.4);
+  }
+  #btn-map-target svg { display:block; }
+  #btn-map-target[hidden]{ display:none; }
+  #btn-map-target.on {
+    color:#231a04;
+    background:rgba(255,214,120,.95); border-color:rgba(255,214,120,.9);
+    box-shadow:0 0 10px rgba(255,214,120,.55);
+  }
+  #btn-map-target:focus-visible { outline:2px solid #ffd678; outline-offset:1px; }
+  #btn-map-target:active { filter:brightness(1.2); }
+  #minimap { display:block; width:min(172px,40vw); height:min(172px,40vw); border-radius:11px; }
+  @media (max-height:540px){
+    #minimap{ width:min(112px,30vw); height:min(112px,30vw); }
+  }
+
+  /* ---------- time-warp buttons (compact row, bottom right) ----------
+     Direct-set 1x/2x/4x/8x/16x in a slim bar sitting just above
+     the flight buttons so they never overlap them; zoom is
+     pinch / wheel / keys only. */
+  #warp-row {
+    position:fixed; z-index:8; right:12px;
+    bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 114px);
+    display:flex; gap:8px; align-items:center;
+  }
+  #warp-controls {
+    display:flex; gap:3px; align-items:center; padding:3px 5px;
+    border-radius:999px; background:rgba(10,16,42,.84);
+    border:1.5px solid rgba(150,175,255,.38);
+    box-shadow:0 4px 16px rgba(0,0,0,.35);
+  }
+  #warp-label { font-size:13px; padding-left:3px; line-height:1; }
+  .warp-btn {
+    pointer-events:auto; cursor:pointer; touch-action:none; font-family:inherit;
+    min-width:44px; min-height:36px; padding:3px 8px; border-radius:999px;
+    font-size:14.5px; font-weight:700; color:#b9c6f5;
+    background:transparent; border:1.5px solid transparent;
+    font-variant-numeric:tabular-nums;
+  }
+  .warp-btn:active { filter:brightness(1.25); }
+  .warp-btn:focus-visible { outline:2px solid #ffd678; outline-offset:1px; }
+  .warp-btn.active { color:#0d173f; background:rgba(219,228,255,.95);
+    border-color:rgba(219,228,255,.9); }
+  .warp-btn.active.warp-2 { background:rgba(140,225,255,.95); border-color:rgba(140,225,255,.9); }
+  .warp-btn.active.warp-4 { color:#4a2c00; background:rgba(255,190,90,.97);
+    border-color:rgba(255,214,120,.95); }
+  .warp-btn.active.warp-8 { color:#4a2000; background:rgba(255,150,60,.97);
+    border-color:rgba(255,190,90,.95); }
+  .warp-btn.active.warp-16 { color:#fff3ec; background:rgba(240,84,58,.97);
+    border-color:rgba(255,150,110,.95); }
+  @media (max-width:380px){
+    #warp-row{ gap:6px; }
+    #btn-map, #btn-throttle{ width:40px; height:40px; min-height:40px; font-size:17px; }
+    .warp-btn{ min-width:38px; padding:3px 5px; }
+  }
+  /* transient zoom % readout (pinch / wheel / keys), above the warp row */
+  #zoom-label {
+    position:fixed; z-index:8; right:14px;
+    bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 162px);
+    background:rgba(10,16,42,.9); border:1.5px solid rgba(150,175,255,.4);
+    color:#dbe4ff; font-weight:700; font-size:13.5px; padding:4px 11px;
+    border-radius:999px; white-space:nowrap; pointer-events:none;
+    opacity:0; transition:opacity .25s; font-variant-numeric:tabular-nums;
+  }
+  #zoom-label.show{ opacity:1; }
+  @media (max-height:500px){
+    #warp-row{ bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 92px); }
+    .warp-btn{ min-width:42px; min-height:32px; font-size:13.5px; padding:2px 6px; }
+    #zoom-label{ bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 138px); }
+  }
+
+  /* ---------- flight controls ---------- */
+  #controls {
+    position:fixed; left:0; right:0; bottom:0; z-index:7;
+    display:flex; gap:12px; align-items:stretch;
+    padding:10px 14px calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 14px);
+    background:linear-gradient(to top, rgba(5,8,24,.88) 55%, rgba(5,8,24,0));
+  }
+  .ctl {
+    flex:1; min-height:86px; border-radius:24px; cursor:pointer; touch-action:none;
+    font-family:inherit; color:#fff; border:2px solid rgba(255,255,255,.28);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px;
+    box-shadow:0 8px 24px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.25);
+    transition:transform .06s, filter .06s;
+  }
+  .ctl .arrow { font-size:34px; line-height:1; font-weight:700; }
+  .ctl .lbl { font-size:14px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; opacity:.92; }
+  /* Turn buttons are arrow-only (Paul, 27 Dec 2026: no
+     "Turn left/right" text, in either mode) */
+  #btn-left, #btn-right { background:linear-gradient(180deg,#33509e,#22366e); flex:.85; }
+  #btn-left .arrow, #btn-right .arrow { font-size:42px; }
+  #btn-thrust {
+    flex:1.3;
+    background:linear-gradient(180deg,#f0564a,#c1271f);
+    border-color:rgba(255,200,180,.55);
+  }
+  /* Tsiolkovsky sub-line in the thrust button: throttle % and
+     current acceleration (the "a" figure left the top-left HUD,
+     Paul, 27 Dec 2026); arrow/label shrink a little to fit the
+     third line at the same control-bar height as Arcade */
+  #thrust-sub {
+    color:#ffd678; font-size:13px; font-weight:700; line-height:1.15;
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  #thrust-sub[hidden]{ display:none; }
+  .jr-root.jr-tsiol #btn-thrust .arrow { font-size:26px; }
+  .jr-root.jr-tsiol #btn-thrust .lbl { font-size:13px; }
+  .ctl.pressed { transform:translateY(3px) scale(.985); filter:brightness(1.35); }
+  @media (max-height:500px){
+    .ctl{ min-height:64px; border-radius:18px; }
+    .ctl .arrow{ font-size:26px; }
+    .ctl .lbl{ font-size:12px; }
+    #btn-left .arrow, #btn-right .arrow{ font-size:32px; }
+    .jr-root.jr-tsiol #btn-thrust .arrow { font-size:18px; }
+    .jr-root.jr-tsiol #btn-thrust .lbl { font-size:11px; }
+    #thrust-sub{ font-size:11px; }
+  }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position:fixed; inset:0; z-index:10; display:flex; align-items:center; justify-content:center;
+    background:rgba(4,7,20,.55); overflow-y:auto; touch-action:pan-y;
+    padding:14px 14px calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 14px);
+  }
+  .overlay[hidden]{ display:none; }
+  .panel {
+    background:linear-gradient(180deg,#16235c,#0d173f);
+    border:2px solid rgba(150,175,255,.4); border-radius:28px;
+    padding:26px 28px 24px; max-width:560px; width:100%; text-align:center;
+    box-shadow:0 24px 60px rgba(0,0,0,.6); margin:auto;
+    max-height:100%; overflow-y:auto; touch-action:pan-y;
+  }
+  .panel h1 { margin:0 0 4px; font-size:clamp(30px,7vw,42px); font-weight:700; letter-spacing:.01em; }
+  .panel h1 .red{ color:#ff6a5e; }
+  .panel h2 { margin:0 0 8px; font-size:clamp(24px,6vw,32px); font-weight:700; }
+  .panel p { margin:6px 0; color:#c9d5fb; font-size:16.5px; line-height:1.45; font-weight:500; }
+  #menu-jolly { width:104px; height:auto; margin:2px auto 4px; display:block;
+    filter:drop-shadow(0 10px 18px rgba(0,0,0,.45)); animation:bob 2.6s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{ transform:translateY(0) rotate(-1.5deg);} 50%{ transform:translateY(-9px) rotate(1.5deg);} }
+  @media (prefers-reduced-motion: reduce){ #menu-jolly{ animation:none; } }
+  .keys { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:14px 0 4px; }
+  .key {
+    background:rgba(255,255,255,.09); border:1.5px solid rgba(180,200,255,.35);
+    border-radius:12px; padding:7px 13px; font-weight:600; font-size:14.5px;
+  }
+  .key .k-arrow{ font-size:17px; }
+  .big-btn {
+    display:inline-block; margin-top:16px; cursor:pointer; font-family:inherit;
+    background:linear-gradient(180deg,#f0564a,#c1271f); color:#fff; border:2px solid rgba(255,200,180,.6);
+    font-size:21px; font-weight:700; padding:14px 42px; border-radius:999px; min-height:56px;
+    box-shadow:0 10px 26px rgba(200,40,30,.4), inset 0 2px 0 rgba(255,255,255,.3);
+  }
+  .big-btn:active{ transform:translateY(2px); filter:brightness(1.2); }
+  .ghost-btn {
+    display:inline-block; margin-top:16px; margin-left:8px; cursor:pointer; font-family:inherit;
+    background:rgba(255,255,255,.08); color:#dbe4ff; border:1.5px solid rgba(180,200,255,.4);
+    font-size:17px; font-weight:600; padding:13px 26px; border-radius:999px; min-height:56px;
+  }
+  .ghost-btn:active{ background:rgba(255,255,255,.18); }
+  /* Levels as a compact list, not tiles (Paul, 27 Dec 2026):
+     one full-width row per level -- number, title (wraps over
+     the full width, so long titles stay readable), best time /
+     least Δv stacked at the right. No jolly count. */
+  .level-grid {
+    display:flex; flex-direction:column; gap:6px; margin:18px 0 2px;
+  }
+  .level-btn {
+    font-family:inherit; cursor:pointer; border-radius:12px; padding:7px 12px; min-height:44px;
+    background:rgba(255,255,255,.07); border:1.5px solid rgba(180,200,255,.32); color:#eef2ff;
+    display:flex; flex-direction:row; align-items:center; gap:10px; width:100%; text-align:left;
+  }
+  .level-btn .num{ flex:none; width:26px; text-align:right;
+    font-size:16px; font-weight:700; line-height:1.1; font-variant-numeric:tabular-nums; }
+  .level-btn .nm-wrap{ flex:1; min-width:0; display:flex; align-items:baseline;
+    flex-wrap:wrap; gap:2px 9px; }
+  .level-btn .nm{ font-size:15.5px; font-weight:600; color:#eef2ff; line-height:1.2; }
+  .level-btn .best{ flex:none; display:flex; flex-direction:column; align-items:flex-end;
+    font-size:12px; font-weight:600; color:#ffd678; line-height:1.35; white-space:nowrap; }
+  /* Tsiolkovsky completion icons (Paul, 28 Dec 2026): 🔥
+     without reflector, 🪞 with -- dimmed/grey until earned,
+     full colour once that category is completed. Detailed
+     figures live on the design page. */
+  .level-btn .best.done-icons{ flex-direction:row; align-items:center; gap:7px;
+    font-size:17px; line-height:1; }
+  .level-btn .done-icon{ opacity:.22; filter:grayscale(1); }
+  .level-btn .done-icon.earned{ opacity:1; filter:none; }
+  .level-btn:active{ background:rgba(255,255,255,.16); }
+  /* completed (best time set): green background. No current /
+     last-played highlight (Paul, 27 Dec 2026). Lab rows never
+     marked. */
+  .level-btn.completed{
+    background:rgba(46,184,113,.20); border-color:rgba(110,231,168,.55);
+  }
+  .stats { display:flex; gap:10px; justify-content:center; margin:16px 0 2px; flex-wrap:wrap; }
+  .stat { background:rgba(255,255,255,.07); border:1.5px solid rgba(180,200,255,.28);
+    border-radius:16px; padding:10px 18px; min-width:96px; }
+  .stat .v{ font-size:24px; font-weight:700; line-height:1.15; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .stat .l{ font-size:12px; color:#aebdf2; font-weight:600; letter-spacing:.05em; text-transform:uppercase; }
+  #complete-jollies{ display:flex; justify-content:center; gap:6px; margin:8px 0 0; flex-wrap:wrap; }
+  #complete-jollies img{ width:52px; height:auto; filter:drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
+    @media (max-width:560px), (max-height:760px){
+    .panel{ padding:16px 18px 16px; border-radius:22px; }
+    .panel h1{ font-size:30px; }
+    .panel h2{ font-size:25px; }
+    .panel p{ font-size:14.5px; line-height:1.38; margin:4px 0; }
+    #menu-jolly{ width:62px; }
+    .keys{ margin:9px 0 2px; gap:6px; flex-wrap:nowrap; }
+    .key{ padding:5px 9px; font-size:12.5px; border-radius:10px; white-space:nowrap; }
+    .key .k-arrow{ font-size:14px; }
+    .kb-note{ display:none; }
+    .level-grid{ gap:5px; margin:12px 0 0; }
+    .level-btn{ min-height:42px; padding:6px 10px; border-radius:11px; gap:8px; }
+    .level-btn .num{ font-size:15px; width:23px; }
+    .level-btn .nm{ font-size:14.5px; }
+    .level-btn .jollies{ font-size:11px; }
+    .level-btn .best{ font-size:11.5px; }
+    .big-btn{ margin-top:12px; font-size:19px; padding:12px 34px; min-height:50px; }
+    .ghost-btn{ margin-top:12px; padding:11px 20px; min-height:50px; font-size:15.5px; }
+    .stats{ margin:10px 0 0; }
+    #complete-jollies img{ width:40px; }
+  }
+  @media (max-height:860px){
+    #menu-jolly{ width:52px; }
+    .panel h1{ font-size:27px; }
+    .level-btn{ min-height:40px; }
+  }
+
+  /* ---------- Δv / uncounted / scores / history (fullstack additions) ---------- */
+  #fuel-line { display:flex; align-items:center; gap:7px; margin-top:2px; flex-wrap:wrap; }
+  #fuel { font-size:13.5px; font-weight:700; color:#ffd678; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  /* Tsiolkovsky Δv remaining (Paul, 28 Dec 2026): blue above
+     30% of full-tank design Δv, yellow at 30% or below, red
+     at 10% or below; Arcade Δv used keeps the amber above */
+  #fuel.dv-ok { color:#7cc4ff; }
+  #fuel.dv-low { color:#ffd54a; }
+  #fuel.dv-crit { color:#ff6b5e; }
+  /* relativity beta on phone widths (speed card hidden there):
+     its own line under the Δv, never spilling out of the
+     top-left card (Paul, 27 Dec) */
+  #hud-speed { font-size:13.5px; font-weight:700; color:#aee6ff; font-variant-numeric:tabular-nums; white-space:nowrap; margin-top:1px; }
+  #hud-speed[hidden]{ display:none; }
+  #uncounted-badge {
+    font-size:11px; font-weight:700; letter-spacing:.03em; color:#0d173f;
+    background:rgba(255,190,90,.95); border-radius:999px; padding:2px 8px; white-space:nowrap;
+  }
+  #uncounted-badge[hidden]{ display:none; }
+  .level-btn .jollies{ font-size:11.5px; font-weight:600; color:#ffd678; line-height:1.15; white-space:nowrap; }
+  .level-btn .best{ color:#c9d5fb; font-variant-numeric:tabular-nums; }
+  #complete-note{ white-space:pre-line; }
+  .sync-status{ font-size:13.5px !important; color:#93a5dd !important; margin-top:10px !important; }
+  #crash-dialog{ z-index:12; background:rgba(4,7,20,.62); }
+  .crash-panel{ max-width:460px; }
+  .crash-btn{ display:block; width:100%; margin:14px 0 0; }
+  #history{ z-index:12; }
+  .history-panel{ max-width:600px; text-align:left; }
+  .history-panel h2{ text-align:center; }
+  .history-panel .sync-status{ text-align:center; }
+  .history-filter-label{ font-weight:600; color:#c9d5fb; margin-right:8px; }
+  #history-filter{
+    font-family:inherit; font-weight:600; font-size:15px; color:#eef2ff;
+    background:rgba(255,255,255,.09); border:1.5px solid rgba(180,200,255,.4);
+    border-radius:12px; padding:8px 12px; min-height:42px; margin:6px 0 12px;
+  }
+  #history-filter option{ color:#0d173f; }
+  #history-mode-filter{
+    font-family:inherit; font-weight:600; font-size:15px; color:#eef2ff;
+    background:rgba(255,255,255,.09); border:1.5px solid rgba(180,200,255,.4);
+    border-radius:12px; padding:8px 12px; min-height:42px; margin:6px 0 12px;
+  }
+  #history-mode-filter option{ color:#0d173f; }
+  .history-completed-label{
+    display:inline-flex; align-items:center; gap:7px;
+    min-height:42px; margin:6px 0 12px 4px; cursor:pointer;
+    vertical-align:middle;
+  }
+  .history-completed-label input{
+    appearance:none; -webkit-appearance:none;
+    width:22px; height:22px; margin:0; cursor:pointer; flex:none;
+    border:1.5px solid rgba(180,200,255,.55); border-radius:6px;
+    background:rgba(255,255,255,.09); position:relative;
+  }
+  .history-completed-label input:checked{
+    background:rgba(125,255,190,.85); border-color:#7dffbe;
+  }
+  .history-completed-label input:checked::after{
+    content:"✓"; position:absolute; inset:0;
+    display:flex; align-items:center; justify-content:center;
+    color:#0d173f; font-size:15px; font-weight:800;
+  }
+  .history-row{
+    display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline;
+    padding:9px 12px; border-radius:14px; margin-bottom:8px;
+    background:rgba(255,255,255,.06); border:1.5px solid rgba(180,200,255,.22);
+    font-size:14.5px; font-weight:500; color:#dbe4ff; font-variant-numeric:tabular-nums;
+  }
+  .history-row .h-level{ font-weight:700; color:#fff; }
+  .history-row .h-date{ color:#93a5dd; font-size:13px; }
+  .history-row .h-outcome{ margin-left:auto; font-weight:700; }
+  .history-row .h-badge{
+    font-size:11px; font-weight:700; border-radius:999px; padding:2px 8px;
+    background:rgba(125,255,190,.18); color:#7dffbe; border:1px solid rgba(125,255,190,.5);
+  }
+  .history-row .h-badge.uncounted{ background:rgba(255,190,90,.18); color:#ffbe5a; border-color:rgba(255,190,90,.55); }
+  .history-empty{ text-align:center; color:#c9d5fb; padding:18px 6px; }
+
+  /* ---------- menu actions + help overlay ---------- */
+  .menu-actions{
+    display:flex; gap:10px; justify-content:center; flex-wrap:wrap;
+  }
+  .menu-actions .ghost-btn{ margin-left:0; }
+  #help{ z-index:12; }
+  .help-panel{
+    max-width:600px; text-align:left;
+    padding:20px 22px 18px;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .help-head, .help-panel .big-btn{ flex:none; }
+  .help-head{ display:flex; align-items:flex-start; gap:12px; }
+  .help-panel h2{
+    font-size:clamp(20px,5.4vw,27px); margin:0; line-height:1.15; flex:1;
+  }
+  .help-close{ flex:none; width:44px; min-height:44px; font-size:17px; }
+  #help-body{
+    flex:1 1 auto; min-height:0; overflow-y:auto;
+    touch-action:pan-y; overscroll-behavior:contain;
+    padding-right:4px; margin-top:4px;
+  }
+  #help-body h3{
+    margin:18px 0 6px; font-size:15px; font-weight:700;
+    letter-spacing:.05em; text-transform:uppercase; color:#ffd678;
+  }
+  #help-body h3:first-child{ margin-top:8px; }
+  #help-body h4{
+    margin:14px 0 3px; font-size:16px; font-weight:700; color:#fff;
+  }
+  #help-body h4 .help-range{
+    font-size:12.5px; font-weight:600; color:#aebdf2; margin-left:7px;
+    white-space:nowrap;
+  }
+  #help-body p{
+    margin:5px 0; color:#c9d5fb; font-size:15px; line-height:1.45; font-weight:500;
+  }
+  #help-body p b, #help-body li b{ color:#fff; }
+  #help-body ul{
+    margin:6px 0; padding-left:19px;
+    color:#c9d5fb; font-size:15px; line-height:1.45; font-weight:500;
+  }
+  #help-body li{ margin:5px 0; }
+  #help-body .keys{ margin:12px 0 6px; }
+  #help-body .help-note{ font-size:13.5px; color:#93a5dd; text-align:center; }
+  .help-panel .big-btn{ display:block; margin:16px auto 0; }
+  @media (max-width:560px){
+    .help-panel{ padding:15px 16px 14px; }
+    #help-body p, #help-body ul{ font-size:14px; }
+    #help-body ul{ padding-left:17px; }
+  }
+
+  /* ---------- pause menu (compact: intro + actions only) ---------- */
+  .pause-panel{ max-width:480px; }
+  #pause-level{ font-weight:700; color:#fff; }
+  #pause-hint{ margin-top:8px; }
+  .pause-actions{
+    display:flex; gap:10px; justify-content:center; flex-wrap:wrap;
+    margin-top:14px;
+  }
+  .pause-actions .ghost-btn{ margin:0; }
+
+  /* ---------- foldable level sections ---------- */
+  .level-sections{
+    display:flex; flex-direction:column; gap:8px;
+    margin:16px 0 2px; text-align:left;
+  }
+  .level-section{
+    border:1.5px solid rgba(180,200,255,.28); border-radius:16px;
+    background:rgba(255,255,255,.045); overflow:hidden;
+  }
+  .level-section-header{
+    width:100%; display:flex; align-items:center; gap:9px;
+    min-height:50px; padding:11px 14px; cursor:pointer;
+    background:transparent; border:0; color:#eef2ff;
+    font-family:inherit; text-align:left;
+  }
+  .level-section-header:active{ background:rgba(255,255,255,.1); }
+  .level-section-header:focus-visible{ outline:2px solid #ffd678; outline-offset:-2px; }
+  .sec-chevron{ flex:none; width:18px; font-size:15px; color:#ffd678; text-align:center; }
+  .sec-name{ font-size:16.5px; font-weight:700; line-height:1.15; }
+  .sec-range{ font-size:12.5px; font-weight:600; color:#aebdf2; white-space:nowrap; }
+  .sec-summary{
+    margin-left:auto; font-size:13.5px; font-weight:700; color:#ffd678;
+    white-space:nowrap; font-variant-numeric:tabular-nums;
+  }
+  .level-section-body{
+    display:grid; grid-template-rows:0fr; visibility:hidden;
+    transition:grid-template-rows .28s ease, visibility 0s linear .28s;
+  }
+  .level-section.open .level-section-body{
+    grid-template-rows:1fr; visibility:visible;
+    transition:grid-template-rows .28s ease, visibility 0s;
+  }
+  .level-section-inner{ overflow:hidden; min-height:0; }
+  .level-section .level-grid{ margin:0; padding:2px 10px 10px; }
+  @media (prefers-reduced-motion: reduce){
+    .level-section-body, .level-section.open .level-section-body{ transition:none; }
+  }
+  @media (max-width:560px), (max-height:760px){
+    .level-sections{ gap:7px; margin:12px 0 0; }
+    .level-section{ border-radius:14px; }
+    .level-section-header{ min-height:46px; padding:9px 10px; gap:6px; }
+    .sec-chevron{ width:14px; }
+    .sec-name{ font-size:14.5px; white-space:nowrap; }
+    .sec-range{ font-size:11px; }
+    .sec-summary{ font-size:12px; flex:none; }
+    .level-section .level-grid{ padding:2px 8px 8px; }
+  }
+
+
+  /* ---------- menu tabs: Arcade | Tsiolkovsky | Trajectory Lab ---------- */
+  .menu-tabs{
+    display:flex; gap:6px; margin:16px 0 2px; padding:5px;
+    background:rgba(255,255,255,.06); border:1.5px solid rgba(180,200,255,.3);
+    border-radius:999px;
+  }
+  .menu-tab{
+    flex:1; cursor:pointer; font-family:inherit; font-weight:700; font-size:16px;
+    color:#b9c6f5; background:transparent; border:0; border-radius:999px;
+    min-height:44px; padding:9px 10px;
+  }
+  .menu-tab.active{ color:#0d173f; background:rgba(255,214,120,.95); }
+  .menu-tab:active{ filter:brightness(1.15); }
+
+  /* ---------- trajectory lab ---------- */
+  .jr-root.jr-lab #hud, .jr-root.jr-lab #controls,
+  .jr-root.jr-lab #warp-row, .jr-root.jr-lab #btn-reflector,
+  .jr-root.jr-lab #btn-satellite,
+  .jr-root.jr-lab #minimap-wrap, .jr-root.jr-lab #orbit-hud,
+  .jr-root.jr-lab #toast, .jr-root.jr-lab #zoom-label { display:none !important; }
+  #lab-ui{ position:fixed; inset:0; z-index:9; pointer-events:none; }
+  #lab-ui[hidden]{ display:none; }
+  #lab-top{
+    position:absolute; top:0; left:0; right:0; pointer-events:auto;
+    display:flex; align-items:center; gap:8px;
+    padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 8px;
+  }
+  #lab-title{
+    font-weight:700; font-size:16px; color:#f4f6ff; margin-right:auto;
+    background:rgba(10,16,42,.88); border:1.5px solid rgba(150,175,255,.35);
+    border-radius:14px; padding:8px 12px; white-space:nowrap;
+    overflow:hidden; text-overflow:ellipsis;
+  }
+  /* Compact lab panel (Paul, 26 Dec 2026): exactly 3 fixed-height
+     rows — timeline, then two control rows — on phone portrait.
+     Icon toggles with active highlights; epsilon and info live in
+     popovers above the panel, so nothing wraps or reflows. */
+  #lab-bottom{
+    position:absolute; left:0; right:0; bottom:0; pointer-events:auto;
+    background:rgba(8,12,34,.92); border-top:1.5px solid rgba(150,175,255,.35);
+    padding:8px 10px calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 8px);
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .lab-row{ display:flex; align-items:center; gap:6px; height:42px; flex:none; }
+  .lab-btn, .lab-chip{
+    cursor:pointer; font-family:inherit; font-weight:700; color:#dbe4ff;
+    background:rgba(255,255,255,.09); border:1.5px solid rgba(180,200,255,.4);
+    border-radius:999px; min-height:42px; padding:7px 13px; font-size:14.5px;
+    white-space:nowrap;
+  }
+  .lab-icon-btn{
+    width:42px; height:42px; min-height:42px; padding:0; flex:none;
+    display:inline-flex; align-items:center; justify-content:center;
+    font-size:19px; line-height:1;
+  }
+  .lab-icon-btn.active{ color:#0d173f;
+    background:rgba(255,214,120,.95); border-color:rgba(255,214,120,.9); }
+  /* fading ring: conic gradient masked to a ring, bright at top
+     fading clockwise away — the fade-trails toggle icon */
+  .lab-fade-icon{
+    width:22px; height:22px; border-radius:50%; flex:none;
+    background:conic-gradient(from -90deg, currentColor 0deg,
+      currentColor 40deg, transparent 300deg, transparent 360deg);
+    -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px));
+    mask:radial-gradient(farthest-side, transparent calc(100% - 4.5px), #000 calc(100% - 3.5px));
+  }
+  .lab-btn:active, .lab-chip:active{ background:rgba(255,255,255,.2); }
+  .lab-play{ min-width:52px; font-size:17px; color:#0d173f;
+    background:rgba(255,214,120,.95); border-color:rgba(255,214,120,.9); }
+  .lab-seg{ display:inline-flex; }
+  .lab-seg .lab-chip{ border-radius:0; margin-left:-1.5px; padding:7px 8px;
+    min-width:34px; height:42px; }
+  .lab-seg .lab-chip:first-child{ border-radius:999px 0 0 999px; margin-left:0; }
+  .lab-seg .lab-chip:last-child{ border-radius:0 999px 999px 0; }
+  .lab-chip.active{ color:#0d173f; background:rgba(219,228,255,.95);
+    border-color:rgba(219,228,255,.9); }
+  #lab-cloud{ font-size:22px; }
+  #lab-cloud.active{ color:#0d173f;
+    background:rgba(140,225,255,.95); border-color:rgba(140,225,255,.9); }
+  /* touch-action:none so pointermove streams reach the custom
+     slider drag handler uninterrupted (see labRangePointer) */
+  #lab-scrub{ flex:1; min-width:60px; accent-color:#ffd678; height:42px;
+    touch-action:none; margin:0; }
+  /* fixed reserved width (widest text "2400 / 2400 s") so the
+     counter never resizes and jitters the seek bar as digits
+     change; right-aligned, tabular figures where available */
+  #lab-time{ font-weight:700; font-size:14px; color:#ffd678;
+    font-variant-numeric:tabular-nums; white-space:nowrap;
+    flex:none; min-width:13ch; text-align:right; }
+  /* epsilon popover: floats above the 3-row panel (never covers
+     the timeline), anchored right under the cloud button */
+  #lab-cloud-pop{
+    position:absolute; right:10px; bottom:calc(100% + 8px); z-index:6;
+    width:min(300px, calc(100vw - 20px));
+    background:#0d173f; border:1.5px solid rgba(140,225,255,.55);
+    border-radius:16px; padding:10px 14px 12px;
+    box-shadow:0 14px 36px rgba(0,0,0,.55);
+    display:flex; flex-direction:column; gap:4px;
+  }
+  #lab-cloud-pop[hidden]{ display:none; }
+  .lab-cloud-head{ display:flex; align-items:baseline; gap:10px;
+    font-weight:700; font-size:14.5px; color:#bfeaff; }
+  #lab-cloud-spread{ margin-left:auto; font-size:12.5px; font-weight:600;
+    color:#8fd8ff; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .lab-cloud-row{ display:flex; align-items:center; }
+  #lab-eps-wrap{ display:flex; align-items:center; gap:8px; flex:1;
+    font-weight:700; font-size:15px; color:#b9c6f5; }
+  #lab-eps{ flex:1; min-width:80px; accent-color:#8fd8ff; height:42px;
+    touch-action:none; margin:0; }
+  #lab-eps-val{ color:#8fd8ff; font-variant-numeric:tabular-nums;
+    flex:none; min-width:7ch; text-align:right; font-size:14px; }
+  #lab-cloud-off{ align-self:flex-start; min-height:40px; padding:6px 14px;
+    font-size:13.5px; }
+  .lab-spacer{ flex:1; }
+  .lab-info-btn{ font-size:20px; }
+  .lab-info-btn[aria-expanded="true"]{ color:#0d173f;
+    background:rgba(255,214,120,.95); border-color:rgba(255,214,120,.9); }
+  /* (i) popover: fixed-size, floats above the panel; text updates
+     inside it only, so the bottom bar never reflows. */
+  #lab-info-pop{
+    position:absolute; left:10px; z-index:5;
+    bottom:calc(100% + 8px);
+    width:min(340px, calc(100vw - 20px)); height:172px;
+    overflow-y:auto; touch-action:pan-y; overscroll-behavior:contain;
+    background:#0d173f; border:1.5px solid rgba(255,214,120,.55);
+    border-radius:16px; padding:12px 14px;
+    box-shadow:0 14px 36px rgba(0,0,0,.55);
+  }
+  #lab-info-pop[hidden]{ display:none; }
+  #lab-readout{
+    font-size:13.5px; font-weight:600; color:#e6ecff; margin-bottom:8px;
+    font-variant-numeric:tabular-nums; line-height:1.4; overflow-wrap:anywhere;
+  }
+  #lab-help{ font-size:12px; line-height:1.4; color:#93a5dd; font-weight:500; }
+  @media (max-width:560px){
+    #lab-title{ font-size:14px; padding:7px 10px; }
+    .lab-btn, .lab-chip{ font-size:13.5px; }
+    .lab-seg .lab-chip{ padding:6px 7px; }
+    #lab-info-pop{ height:184px; }
+  }
+
+  /* ---------- physics & assumptions panel (ⓘ, game + Lab) ---------- */
+  #assumptions{ z-index:14; }
+  .assumptions-panel{
+    max-width:640px; text-align:left;
+    padding:20px 22px 18px;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  .assumptions-head, .assumptions-panel .big-btn{ flex:none; }
+  #assumptions-body{
+    flex:1 1 auto; min-height:0; overflow-y:auto;
+    touch-action:pan-y; overscroll-behavior:contain;
+    padding-right:4px;
+  }
+  .assumptions-head{
+    display:flex; align-items:flex-start; gap:12px;
+  }
+  .assumptions-head > div{ min-width:0; flex:1; }
+  .assumptions-panel h2{
+    font-size:clamp(20px,5.4vw,27px); margin:0; line-height:1.15;
+  }
+  #assumptions-sub{
+    margin:3px 0 0; font-size:14px; color:#aebdf2; font-weight:600;
+  }
+  .assumptions-close{
+    flex:none; width:44px; min-height:44px; font-size:17px;
+  }
+  #btn-info{ font-size:21px; }
+  #assumptions-body{ margin-top:6px; }
+  #assumptions-body h3{
+    margin:16px 0 5px; font-size:15px; font-weight:700;
+    letter-spacing:.05em; text-transform:uppercase; color:#ffd678;
+  }
+  #assumptions-body ul{
+    margin:0; padding-left:19px;
+    color:#c9d5fb; font-size:15px; line-height:1.45; font-weight:500;
+  }
+  #assumptions-body li{ margin:5px 0; overflow-wrap:anywhere; }
+  #assumptions-body .assumptions-briefing{
+    margin:0; color:#c9d5fb; font-size:15px; line-height:1.45;
+    font-weight:500;
+  }
+  #assumptions-body li b{ color:#fff; }
+  .assumptions-panel .big-btn{
+    display:block; margin:18px auto 0;
+  }
+  #lab-assumptions{ flex:none; font-size:20px; }
+  @media (max-width:560px){
+    .assumptions-panel{ padding:15px 16px 14px; }
+    #assumptions-body ul{ font-size:14px; padding-left:17px; }
+    #assumptions-body .assumptions-briefing{ font-size:14px; }
+    /* two top-right icon buttons now (ⓘ + pause): keep the HUD
+       on one line at phone width */
+    .icon-btn{ width:40px; min-height:40px; }
+    #level-name{ max-width:128px; }
+  }
+
+  /* ---------- Tsiolkovsky mode (stage 1) ---------- */
+  #ship-line { font-size:12.5px; font-weight:700; color:#aee6ff;
+    font-variant-numeric:tabular-nums; white-space:pre-line;
+    line-height:1.3; margin-top:1px; }
+  #ship-line[hidden]{ display:none; }
+  /* one three-way selector: Arcade | Tsiolkovsky | Trajectory
+     Lab (Paul, 27 Dec 2026) -- unequal widths so all three
+     labels fit on one line at phone width */
+  .mode-tabs{ margin-top:12px; }
+  .mode-tabs .menu-tab{ font-size:15px; padding:9px 2px;
+    white-space:nowrap; }
+  .mode-tabs .menu-tab:nth-child(1){ flex:.8; }
+  .mode-tabs .menu-tab:nth-child(2){ flex:1.1; }
+  .mode-tabs .menu-tab:nth-child(3){ flex:1.25; }
+  #design{ z-index:12; }
+  .design-panel{ max-width:520px; }
+  #design-level{ font-weight:700; color:#fff; }
+  .design-note{ font-size:14.5px !important; text-align:left; }
+  .design-note b{ color:#fff; }
+  .design-refl-row{ display:flex; align-items:center; gap:8px;
+    margin-top:14px; }
+  .design-refl-tabs{ flex:1; margin:0; }
+  /* reflector help behind a ❓ button (Paul, 28 Dec 2026) */
+  .design-refl-help{ flex:none; width:44px; height:44px;
+    min-height:44px; padding:0; border-radius:50%; cursor:pointer;
+    font-family:inherit; font-size:19px; line-height:1;
+    background:rgba(255,255,255,.08); color:#dbe4ff;
+    border:1.5px solid rgba(180,200,255,.4);
+    display:flex; align-items:center; justify-content:center; }
+  .design-refl-help.active{ background:rgba(255,214,120,.95);
+    border-color:rgba(255,214,120,.9); }
+  #design-refl-note{ margin-top:10px; }
+  /* ship preview (canvas backing 760 wide, height adapts in
+     drawDesignPreview so the full ship fills most of the
+     width; fluid display width) */
+  #design-preview{ display:block; width:100%; height:auto;
+    margin-top:14px; background:rgba(8,12,34,.55);
+    border:1.5px solid rgba(180,200,255,.28); border-radius:14px; }
+  /* best-Delta-v reference box (Arcade used vs Tsiolkovsky
+     design capability, per reflector category) */
+  .design-best{ margin:14px 0 2px; padding:10px 12px; text-align:left;
+    background:rgba(255,255,255,.07);
+    border:1.5px solid rgba(180,200,255,.28); border-radius:14px; }
+  .design-best-head{ font-size:12.5px; font-weight:600; color:#aebdf2;
+    line-height:1.35; margin-bottom:6px; }
+  .design-best-head b{ color:#fff; }
+  .design-best-row{ display:flex; justify-content:space-between;
+    align-items:flex-start; gap:12px; font-size:14.5px; font-weight:600;
+    color:#c9d5fb; padding:2px 0; }
+  .design-best-row b{ color:#fff; font-variant-numeric:tabular-nums;
+    white-space:nowrap; text-align:right; }
+  /* Tsiolkovsky rows: design Delta-v of the record ship under
+     the kj figure (Paul, 28 Dec 2026) */
+  .design-best-row b small{ display:block; font-size:12px;
+    font-weight:600; color:#aebdf2; margin-top:1px; }
+  .design-best-row.current{ color:#ffd678; }
+  .design-best-row.current b{ color:#ffd678; }
+  .design-best-row.current b small{ color:#ffd678; opacity:.85; }
+  .design-slider-label{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin:18px 2px 6px; font-weight:700; color:#eef2ff; font-size:16px;
+  }
+  #design-fuel-pct{ color:#ffd678; font-variant-numeric:tabular-nums;
+    font-size:20px; }
+  #design-fuel{ width:100%; min-height:44px; accent-color:#ffd678;
+    cursor:pointer; }
+  .design-stats{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:8px;
+    margin:12px 0 4px;
+  }
+  .design-stat{ background:rgba(255,255,255,.07);
+    border:1.5px solid rgba(180,200,255,.28); border-radius:14px;
+    padding:9px 6px; }
+  .design-stat .v{ font-size:19px; font-weight:700; line-height:1.15;
+    font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .design-stat .l{ font-size:10.5px; color:#aebdf2; font-weight:600;
+    letter-spacing:.04em; text-transform:uppercase; line-height:1.25;
+    margin-top:2px; }
+  #stranded-dialog{ z-index:12; background:rgba(4,7,20,.62); }
+  .history-row .h-badge.mode{
+    background:rgba(174,230,255,.14); color:#aee6ff;
+    border-color:rgba(174,230,255,.45);
+  }
+  @media (max-width:560px){
+    .design-stats{ grid-template-columns:repeat(2,1fr); }
+    .design-stat .v{ font-size:17px; }
+    .design-note{ font-size:13.5px !important; }
+  }
