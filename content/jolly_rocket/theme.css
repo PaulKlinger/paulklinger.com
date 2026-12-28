@@ -696,6 +696,20 @@
     display:flex; gap:10px; justify-content:center; flex-wrap:wrap;
   }
   .menu-actions .ghost-btn{ margin-left:0; }
+  /* data row (28 Dec 2026): Export data everywhere, Import
+     data + Full screen in the standalone only -- the buttons
+     start hidden and initGame unhides what deps allow, so
+     .ghost-btn[hidden] must beat the inline-block above */
+  .ghost-btn[hidden]{ display:none; }
+  .menu-actions-sub .ghost-btn{
+    margin-top:10px; padding:10px 18px; min-height:48px; font-size:15px;
+  }
+  #data-dialog{ z-index:13; background:rgba(4,7,20,.62); }
+  .data-note{ font-size:14px !important; color:#93a5dd !important; }
+  #btn-data-replace.armed{
+    border-color:rgba(255,120,110,.85); color:#ffb3ab;
+    background:rgba(193,39,31,.25);
+  }
   #help{ z-index:12; }
   .help-panel{
     max-width:600px; text-align:left;
