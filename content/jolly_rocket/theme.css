@@ -10,8 +10,6 @@
    expanded Tailwind output, far past the end of this file, so the message
    cannot point you at the mistake. */
 /* @import url('https://fonts.googleapis.com/css2?family=Your+Font:wght@400..700&display=swap'); */
-
-
 :root {
   color-scheme: light dark;
   --bg: #f2f2f7;
@@ -556,10 +554,32 @@
   .panel h1 .red{ color:#ff6a5e; }
   .panel h2 { margin:0 0 8px; font-size:clamp(24px,6vw,32px); font-weight:700; }
   .panel p { margin:6px 0; color:#c9d5fb; font-size:16.5px; line-height:1.45; font-weight:500; }
-  #menu-jolly { width:104px; height:auto; margin:2px auto 4px; display:block;
-    filter:drop-shadow(0 10px 18px rgba(0,0,0,.45)); animation:bob 2.6s ease-in-out infinite; }
-  @keyframes bob { 0%,100%{ transform:translateY(0) rotate(-1.5deg);} 50%{ transform:translateY(-9px) rotate(1.5deg);} }
-  @media (prefers-reduced-motion: reduce){ #menu-jolly{ animation:none; } }
+  /* main-menu ship parade (Paul, 1 Jan 2027): canvas in the
+     header space above the title, replacing the floating
+     jolly; one large ship at a time (refined same day), so
+     the header is taller to fit the deployed sail; the ship
+     is clipped by the canvas edges and it never intercepts
+     taps */
+  #menu .panel { padding-top:18px; }
+  /* main-menu credit (Paul, 1 Jan 2027): the panel is a flex
+     column capped at the overlay height, with the level
+     sections as the only shrinking/scrolling part, so Launch,
+     History/Help, Settings/Export, the sync status and the
+     credit line at the very bottom stay visible without
+     scrolling on phone and desktop alike */
+  #menu .panel{
+    display:flex; flex-direction:column; align-items:stretch;
+  }
+  #menu .panel > *{ flex:none; }
+  #menu .panel > .level-sections{
+    flex:0 1 auto; min-height:0; overflow-y:auto;
+    touch-action:pan-y; overscroll-behavior:contain;
+  }
+  /* sections keep their full height; the container scrolls */
+  #menu .level-sections > .level-section{ flex:none; }
+  #menu .panel > .big-btn{ align-self:center; }
+  #menu-parade { width:100%; height:168px; margin:0 auto 2px; display:block;
+    pointer-events:none; }
   .keys { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:14px 0 4px; }
   .key {
     background:rgba(255,255,255,.09); border:1.5px solid rgba(180,200,255,.35);
@@ -626,7 +646,7 @@
     .panel h1{ font-size:30px; }
     .panel h2{ font-size:25px; }
     .panel p{ font-size:14.5px; line-height:1.38; margin:4px 0; }
-    #menu-jolly{ width:62px; }
+    #menu-parade{ height:144px; }
     .keys{ margin:9px 0 2px; gap:6px; flex-wrap:nowrap; }
     .key{ padding:5px 9px; font-size:12.5px; border-radius:10px; white-space:nowrap; }
     .key .k-arrow{ font-size:14px; }
@@ -643,9 +663,12 @@
     #complete-jollies img{ width:40px; }
   }
   @media (max-height:860px){
-    #menu-jolly{ width:52px; }
+    #menu-parade{ height:140px; }
     .panel h1{ font-size:27px; }
     .level-btn{ min-height:40px; }
+  }
+  @media (max-height:560px){
+    #menu-parade{ height:104px; }
   }
 
   /* ---------- Δv / uncounted / scores / history (fullstack additions) ---------- */
@@ -671,6 +694,23 @@
   .level-btn .best{ color:#c9d5fb; font-variant-numeric:tabular-nums; }
   #complete-note{ white-space:pre-line; }
   .sync-status{ font-size:13.5px !important; color:#93a5dd !important; margin-top:10px !important; }
+  /* main-menu credit (Paul, 1 Jan 2027): small subtle line at
+     the bottom of the menu panel; "Built" links to the build
+     log in the jolly_rocket repo. Padding gives the link an
+     adequate tap target without enlarging the text. */
+  .panel p.menu-credit{
+    font-size:12.5px; color:#7f92cc; margin:2px 0 0; line-height:1.4;
+  }
+  .menu-credit a{
+    color:#aebdf2; text-decoration:underline;
+    text-decoration-color:rgba(174,189,242,.55);
+    text-underline-offset:2px;
+    padding:10px 4px; margin:-10px -4px;
+  }
+  .menu-credit a:hover, .menu-credit a:active{ color:#dbe4ff; }
+  .menu-credit a:focus-visible{
+    outline:2px solid #ffd678; outline-offset:1px; border-radius:4px;
+  }
   #crash-dialog{ z-index:12; background:rgba(4,7,20,.62); }
   .crash-panel{ max-width:460px; }
   .crash-btn{ display:block; width:100%; margin:14px 0 0; }
@@ -790,6 +830,28 @@
     .help-panel{ padding:15px 16px 14px; }
     #help-body p, #help-body ul{ font-size:14px; }
     #help-body ul{ padding-left:17px; }
+  }
+
+  /* ---------- settings panel (⚙ Settings, 1 Jan 2027) ---------- */
+  #settings{ z-index:12; }
+  .settings-panel{ max-width:520px; text-align:left; }
+  .settings-panel h2{
+    font-size:clamp(20px,5.4vw,27px); margin:0; line-height:1.15; flex:1;
+  }
+  .settings-group{ margin-top:18px; }
+  .settings-group h3{ margin:0 0 2px; font-size:16.5px; font-weight:700; }
+  .settings-tabs{ margin:8px 0 0; }
+  .settings-tabs .menu-tab{
+    font-size:15px; padding:8px 2px; min-height:44px;
+  }
+  .panel p.settings-note{
+    margin:8px 2px 0; font-size:13.5px; line-height:1.42;
+    color:#93a5dd; font-weight:500;
+  }
+  .settings-panel .big-btn{ display:block; margin:22px auto 0; }
+  @media (max-width:560px){
+    .settings-tabs .menu-tab{ font-size:14px; }
+    .settings-group{ margin-top:14px; }
   }
 
   /* ---------- pause menu (compact: intro + actions only) ---------- */
