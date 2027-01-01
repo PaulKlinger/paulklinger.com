@@ -561,23 +561,15 @@
      is clipped by the canvas edges and it never intercepts
      taps */
   #menu .panel { padding-top:18px; }
-  /* main-menu credit (Paul, 1 Jan 2027): the panel is a flex
-     column capped at the overlay height, with the level
-     sections as the only shrinking/scrolling part, so Launch,
-     History/Help, Settings/Export, the sync status and the
-     credit line at the very bottom stay visible without
-     scrolling on phone and desktop alike */
-  #menu .panel{
-    display:flex; flex-direction:column; align-items:stretch;
-  }
-  #menu .panel > *{ flex:none; }
-  #menu .panel > .level-sections{
-    flex:0 1 auto; min-height:0; overflow-y:auto;
-    touch-action:pan-y; overscroll-behavior:contain;
-  }
-  /* sections keep their full height; the container scrolls */
-  #menu .level-sections > .level-section{ flex:none; }
-  #menu .panel > .big-btn{ align-self:center; }
+  /* main-menu credit (Paul, 1 Jan 2027): normal flow at the
+     very bottom of the panel, after all menu content. The
+     panel keeps its pre-credit layout and scrolling (the
+     whole panel scrolls as one via .panel overflow-y:auto);
+     an earlier flex-column variant that kept the footer
+     visible by scrolling the level list separately was
+     reverted the same day -- it squeezed the level list
+     into a tiny slice (and hid it entirely standalone).
+     Fine for the credit to need scrolling to reach. */
   #menu-parade { width:100%; height:168px; margin:0 auto 2px; display:block;
     pointer-events:none; }
   .keys { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin:14px 0 4px; }
