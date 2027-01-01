@@ -71,7 +71,7 @@ function wj(w1,Q1){if(w1.dataset.initialized)return;w1.dataset.initialized="1",w
     <div class="menu-actions menu-actions-sub"><button class="ghost-btn" id="btn-settings" aria-haspopup="dialog">⚙ Settings</button><button class="ghost-btn" id="btn-export-data" hidden>⬇ Export data</button><button class="ghost-btn" id="btn-import-data" hidden>⬆ Import data</button><button class="ghost-btn" id="btn-fullscreen" hidden aria-pressed="false">⛶ Full screen</button></div>
     <input type="file" id="import-file" accept=".json,application/json" hidden aria-label="Choose a Jolly Rocket data export file to import">
     <p id="sync-status" class="sync-status">Loading scores…</p>
-    <p class="menu-credit"><a href="https://github.com/PaulKlinger/jolly_rocket/blob/main/BUILD_LOG.html" target="_blank" rel="noopener noreferrer" aria-label="Built — open the Jolly Rocket build log on GitHub">Built</a> by Kerry and Paul Klinger.</p>
+    <p class="menu-credit"><a href="https://paulklinger.com/jolly_rocket/build_log.html" target="_blank" rel="noopener noreferrer" aria-label="Built — open the Jolly Rocket build log">Built</a> by Kerry and Paul Klinger.</p>
   </div>
 </div>
 
